@@ -45,3 +45,20 @@ func TestGetServerAddr(t *testing.T) {
 		})
 	}
 }
+
+func TestGetRateLimit(t *testing.T) {
+	cfg := &Config{
+		env: &EnvSetting{
+			RateLimitRPS:   1000,
+			RateLimitBurst: 5000,
+		},
+	}
+
+	if cfg.GetRateLimitRPS() != 1000 {
+		t.Fatalf("GetRateLimitRPS() = %v, want 1000", cfg.GetRateLimitRPS())
+	}
+
+	if cfg.GetRateLimitBurst() != 5000 {
+		t.Fatalf("GetRateLimitBurst() = %d, want 5000", cfg.GetRateLimitBurst())
+	}
+}

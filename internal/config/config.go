@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/ilyakaznacheev/cleanenv"
+	"github.com/joho/godotenv"
 )
 
 const envFileName = ".env"
@@ -22,6 +23,9 @@ type EnvSetting struct {
 
 	LogLevel  string `env:"LOG_LEVEL" env-default:"info"`
 	LogFormat string `env:"LOG_FORMAT" env-default:"text"`
+
+	RateLimitRPS   float64 `env:"RATE_LIMIT_RPS" env-default:"1000"`
+	RateLimitBurst int     `env:"RATE_LIMIT_BURST" env-default:"5000"`
 }
 
 func Load() (*Config, error) {
@@ -30,17 +34,18 @@ func Load() (*Config, error) {
 	_, err := os.Stat(envFileName)
 	switch {
 	case err == nil:
-		readErr := cleanenv.ReadConfig(envFileName, env)
-		if readErr != nil {
-			return nil, fmt.Errorf("read config file %s: %w", envFileName, readErr)
+		loadErr := godotenv.Load(envFileName)
+		if loadErr != nil {
+			return nil, fmt.Errorf("load config file %s: %w", envFileName, loadErr)
 		}
 	case errors.Is(err, os.ErrNotExist):
-		readErr := cleanenv.ReadEnv(env)
-		if readErr != nil {
-			return nil, fmt.Errorf("read environment: %w", readErr)
-		}
 	default:
 		return nil, fmt.Errorf("stat config file %s: %w", envFileName, err)
+	}
+
+	readErr := cleanenv.ReadEnv(env)
+	if readErr != nil {
+		return nil, fmt.Errorf("read environment: %w", readErr)
 	}
 
 	return &Config{env: env}, nil
@@ -56,4 +61,12 @@ func (c *Config) GetLogLevel() string {
 
 func (c *Config) GetLogFormat() string {
 	return c.env.LogFormat
+}
+
+func (c *Config) GetRateLimitRPS() float64 {
+	return c.env.RateLimitRPS
+}
+
+func (c *Config) GetRateLimitBurst() int {
+	return c.env.RateLimitBurst
 }

@@ -15,6 +15,7 @@ import (
 	userservice "github.com/alexey-y-a/highload-users-service/internal/service/user"
 	"github.com/gorilla/mux"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"golang.org/x/time/rate"
 )
 
 func Run(ctx context.Context) error {
@@ -24,6 +25,8 @@ func Run(ctx context.Context) error {
 	}
 
 	log := logger.New(cfg.GetLogLevel(), cfg.GetLogFormat())
+
+	limiter := rate.NewLimiter(rate.Limit(cfg.GetRateLimitRPS()), cfg.GetRateLimitBurst())
 
 	router := mux.NewRouter()
 	router.HandleFunc("/healthz", healthzHandler).Methods(http.MethodGet)
@@ -40,6 +43,7 @@ func Run(ctx context.Context) error {
 		middleware.RequestID(),
 		middleware.Logging(log),
 		middleware.Metrics(),
+		middleware.RateLimit(limiter),
 		middleware.Recover(log),
 	)
 

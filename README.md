@@ -16,6 +16,7 @@
 - Шаг 10: добавлены CRUD-эндпоинты /api/users и маппинг ошибок в HTTP-статусы.
 - Шаг 11: добавлены middleware request ID, логирование запросов и recover.
 - Шаг 12: добавлены метрики Prometheus и endpoint /metrics.
+- Шаг 13: добавлен rate limiter с настройками RATE_LIMIT_RPS и RATE_LIMIT_BURST.
 
 ## Что будет реализовано
 
