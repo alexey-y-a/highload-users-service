@@ -17,6 +17,7 @@
 - Шаг 11: добавлены middleware request ID, логирование запросов и recover.
 - Шаг 12: добавлены метрики Prometheus и endpoint /metrics.
 - Шаг 13: добавлен rate limiter с настройками RATE_LIMIT_RPS и RATE_LIMIT_BURST.
+- Шаг 14: добавлен асинхронный аудит операций через goroutine и канал.
 
 ## Что будет реализовано
 
