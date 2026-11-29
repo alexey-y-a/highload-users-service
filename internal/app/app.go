@@ -8,7 +8,10 @@ import (
 	"time"
 
 	"github.com/alexey-y-a/highload-users-service/internal/config"
+	userhandler "github.com/alexey-y-a/highload-users-service/internal/handler/user"
 	"github.com/alexey-y-a/highload-users-service/internal/logger"
+	"github.com/alexey-y-a/highload-users-service/internal/repository/memory"
+	userservice "github.com/alexey-y-a/highload-users-service/internal/service/user"
 	"github.com/gorilla/mux"
 )
 
@@ -22,6 +25,11 @@ func Run(ctx context.Context) error {
 
 	router := mux.NewRouter()
 	router.HandleFunc("/healthz", healthzHandler).Methods(http.MethodGet)
+
+	userRepo := memory.NewInMemoryUserRepository()
+	userService := userservice.NewService(userRepo)
+	userHandler := userhandler.NewHandler(userService, log)
+	userHandler.RegisterRoutes(router)
 
 	server := &http.Server{
 		Addr:              cfg.GetServerAddr(),
