@@ -14,6 +14,7 @@ import (
 	"github.com/alexey-y-a/highload-users-service/internal/repository/memory"
 	userservice "github.com/alexey-y-a/highload-users-service/internal/service/user"
 	"github.com/gorilla/mux"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func Run(ctx context.Context) error {
@@ -32,10 +33,13 @@ func Run(ctx context.Context) error {
 	userHandler := userhandler.NewHandler(userService, log)
 	userHandler.RegisterRoutes(router)
 
+	router.Handle("/metrics", promhttp.Handler()).Methods(http.MethodGet)
+
 	handler := middleware.Chain(
 		router,
 		middleware.RequestID(),
 		middleware.Logging(log),
+		middleware.Metrics(),
 		middleware.Recover(log),
 	)
 
