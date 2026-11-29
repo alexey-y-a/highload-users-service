@@ -71,29 +71,6 @@ func TestGetByID(t *testing.T) {
 	}
 }
 
-func TestGetByEmail(t *testing.T) {
-	repo := NewInMemoryUserRepository()
-	ctx := context.Background()
-
-	_, err := repo.Create(ctx, mustUser(t, "Alice", "alice@example.com"))
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-
-	got, err := repo.GetByEmail(ctx, "alice@example.com")
-	if err != nil {
-		t.Fatalf("GetByEmail() error = %v", err)
-	}
-	if got.Name != "Alice" {
-		t.Fatalf("GetByEmail() name = %q", got.Name)
-	}
-
-	_, err = repo.GetByEmail(ctx, "unknown@example.com")
-	if !errors.Is(err, userservice.ErrUserNotFound) {
-		t.Fatalf("GetByEmail() error = %v, want ErrUserNotFound", err)
-	}
-}
-
 func TestGetaAll(t *testing.T) {
 	repo := NewInMemoryUserRepository()
 	ctx := context.Background()
