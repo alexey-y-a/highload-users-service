@@ -10,6 +10,7 @@ import (
 	"github.com/alexey-y-a/highload-users-service/internal/config"
 	userhandler "github.com/alexey-y-a/highload-users-service/internal/handler/user"
 	"github.com/alexey-y-a/highload-users-service/internal/logger"
+	"github.com/alexey-y-a/highload-users-service/internal/middleware"
 	"github.com/alexey-y-a/highload-users-service/internal/repository/memory"
 	userservice "github.com/alexey-y-a/highload-users-service/internal/service/user"
 	"github.com/gorilla/mux"
@@ -31,9 +32,16 @@ func Run(ctx context.Context) error {
 	userHandler := userhandler.NewHandler(userService, log)
 	userHandler.RegisterRoutes(router)
 
+	handler := middleware.Chain(
+		router,
+		middleware.RequestID(),
+		middleware.Logging(log),
+		middleware.Recover(log),
+	)
+
 	server := &http.Server{
 		Addr:              cfg.GetServerAddr(),
-		Handler:           router,
+		Handler:           handler,
 		ReadTimeout:       5 * time.Second,
 		ReadHeaderTimeout: 3 * time.Second,
 		WriteTimeout:      10 * time.Second,
