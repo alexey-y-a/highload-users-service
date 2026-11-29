@@ -65,23 +65,6 @@ func (r *InMemoryUserRepository) GetByID(ctx context.Context, id int64) (*domain
 	return cloneUser(user), nil
 }
 
-func (r *InMemoryUserRepository) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
-	err := ctx.Err()
-	if err != nil {
-		return nil, err
-	}
-
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	id, exists := r.emails[email]
-	if !exists {
-		return nil, userservice.ErrUserNotFound
-	}
-
-	return cloneUser(r.users[id]), nil
-}
-
 func (r *InMemoryUserRepository) GetAll(ctx context.Context) ([]*domain.User, error) {
 	err := ctx.Err()
 	if err != nil {
