@@ -3,6 +3,7 @@ module github.com/alexey-y-a/highload-users-service
 go 1.27.4
 
 require (
+	github.com/google/uuid v1.6.0
 	github.com/gorilla/mux v1.8.1
 	github.com/ilyakaznacheev/cleanenv v1.5.0
 	github.com/sirupsen/logrus v1.10.2
