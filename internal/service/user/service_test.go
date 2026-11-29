@@ -3,8 +3,10 @@ package user_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
+	"github.com/alexey-y-a/highload-users-service/internal/audit"
 	"github.com/alexey-y-a/highload-users-service/internal/domain"
 	"github.com/alexey-y-a/highload-users-service/internal/repository/memory"
 	userservice "github.com/alexey-y-a/highload-users-service/internal/service/user"
@@ -160,5 +162,64 @@ func TestServiceDelete(t *testing.T) {
 func newService() *userservice.Service {
 	repo := memory.NewInMemoryUserRepository()
 
-	return userservice.NewService(repo)
+	return userservice.NewService(repo, &fakeAudit{})
+}
+
+type fakeAudit struct {
+	mu     sync.Mutex
+	events []audit.Event
+}
+
+func (f *fakeAudit) Record(event audit.Event) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.events = append(f.events, event)
+}
+
+func (f *fakeAudit) Events() []audit.Event {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	events := make([]audit.Event, len(f.events))
+	copy(events, f.events)
+
+	return events
+}
+
+func TestServiceAuditEvents(t *testing.T) {
+	repo := memory.NewInMemoryUserRepository()
+	auditRecorder := &fakeAudit{}
+	svc := userservice.NewService(repo, auditRecorder)
+	ctx := context.Background()
+
+	created, err := svc.Create(ctx, "Alice", "alice@example.com")
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	_, err = svc.Update(ctx, created.ID, "Alice Updated", "alice@example.com")
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+
+	err = svc.Delete(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("Delete() error = %v", err)
+	}
+
+	events := auditRecorder.Events()
+	if len(events) != 3 {
+		t.Fatalf("audit events = %d, want 3", len(events))
+	}
+
+	if events[0].Action != audit.ActionCreate {
+		t.Fatalf("events[0].Action = %q, want %q", events[0].Action, audit.ActionCreate)
+	}
+	if events[1].Action != audit.ActionUpdate {
+		t.Fatalf("events[1].Action = %q, want %q", events[1].Action, audit.ActionUpdate)
+	}
+	if events[2].Action != audit.ActionDelete {
+		t.Fatalf("events[2].Action = %q, want %q", events[2].Action, audit.ActionDelete)
+	}
 }

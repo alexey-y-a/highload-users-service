@@ -4,16 +4,23 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
+	"github.com/alexey-y-a/highload-users-service/internal/audit"
 	"github.com/alexey-y-a/highload-users-service/internal/domain"
 )
 
-type Service struct {
-	repo UserRepository
+type AuditRecorder interface {
+	Record(event audit.Event)
 }
 
-func NewService(repo UserRepository) *Service {
-	return &Service{repo: repo}
+type Service struct {
+	repo  UserRepository
+	audit AuditRecorder
+}
+
+func NewService(repo UserRepository, auditRecorder AuditRecorder) *Service {
+	return &Service{repo: repo, audit: auditRecorder}
 }
 
 func (s *Service) Create(ctx context.Context, name, email string) (*domain.User, error) {
@@ -30,6 +37,14 @@ func (s *Service) Create(ctx context.Context, name, email string) (*domain.User,
 
 		return nil, fmt.Errorf("create user: %w", err)
 	}
+
+	s.audit.Record(audit.Event{
+		Action: audit.ActionCreate,
+		UserID: created.ID,
+		Name:   created.Name,
+		Email:  created.Email,
+		At:     time.Now(),
+	})
 
 	return created, nil
 }
@@ -77,6 +92,14 @@ func (s *Service) Update(ctx context.Context, id int64, name, email string) (*do
 		return nil, fmt.Errorf("update user: %w", err)
 	}
 
+	s.audit.Record(audit.Event{
+		Action: audit.ActionUpdate,
+		UserID: user.ID,
+		Name:   user.Name,
+		Email:  user.Email,
+		At:     time.Now(),
+	})
+
 	return user, nil
 }
 
@@ -89,6 +112,12 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 
 		return fmt.Errorf("delete user: %w", err)
 	}
+
+	s.audit.Record(audit.Event{
+		Action: audit.ActionDelete,
+		UserID: id,
+		At:     time.Now(),
+	})
 
 	return nil
 }

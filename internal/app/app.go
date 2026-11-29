@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/alexey-y-a/highload-users-service/internal/audit"
 	"github.com/alexey-y-a/highload-users-service/internal/config"
 	userhandler "github.com/alexey-y-a/highload-users-service/internal/handler/user"
 	"github.com/alexey-y-a/highload-users-service/internal/logger"
@@ -26,13 +27,16 @@ func Run(ctx context.Context) error {
 
 	log := logger.New(cfg.GetLogLevel(), cfg.GetLogFormat())
 
+	auditRecorder := audit.NewRecorder(log, 1000)
+	defer auditRecorder.Stop()
+
 	limiter := rate.NewLimiter(rate.Limit(cfg.GetRateLimitRPS()), cfg.GetRateLimitBurst())
 
 	router := mux.NewRouter()
 	router.HandleFunc("/healthz", healthzHandler).Methods(http.MethodGet)
 
 	userRepo := memory.NewInMemoryUserRepository()
-	userService := userservice.NewService(userRepo)
+	userService := userservice.NewService(userRepo, auditRecorder)
 	userHandler := userhandler.NewHandler(userService, log)
 	userHandler.RegisterRoutes(router)
 
