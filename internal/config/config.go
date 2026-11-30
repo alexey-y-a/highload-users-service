@@ -13,6 +13,15 @@ import (
 
 const envFileName = ".env"
 
+type S3Config struct {
+	Endpoint  string
+	AccessKey string
+	SecretKey string
+	Bucket    string
+	Region    string
+	UseSSL    bool
+}
+
 type Config struct {
 	env *EnvSetting
 }
@@ -26,6 +35,13 @@ type EnvSetting struct {
 
 	RateLimitRPS   float64 `env:"RATE_LIMIT_RPS" env-default:"1000"`
 	RateLimitBurst int     `env:"RATE_LIMIT_BURST" env-default:"5000"`
+
+	S3Endpoint  string `env:"S3_ENDPOINT" env-default:"localhost:8333"`
+	S3AccessKey string `env:"S3_ACCESS_KEY" env-default:"any"`
+	S3SecretKey string `env:"S3_SECRET_KEY" env-default:"any"`
+	S3Bucket    string `env:"S3_BUCKET" env-default:"users-export"`
+	S3Region    string `env:"S3_REGION" env-default:"us-east-1"`
+	S3UseSSL    bool   `env:"S3_USE_SSL" env-default:"false"`
 }
 
 func Load() (*Config, error) {
@@ -69,4 +85,15 @@ func (c *Config) GetRateLimitRPS() float64 {
 
 func (c *Config) GetRateLimitBurst() int {
 	return c.env.RateLimitBurst
+}
+
+func (c *Config) GetS3Config() S3Config {
+	return S3Config{
+		Endpoint:  c.env.S3Endpoint,
+		AccessKey: c.env.S3AccessKey,
+		SecretKey: c.env.S3SecretKey,
+		Bucket:    c.env.S3Bucket,
+		Region:    c.env.S3Region,
+		UseSSL:    c.env.S3UseSSL,
+	}
 }
