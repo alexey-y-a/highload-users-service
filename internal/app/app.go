@@ -9,11 +9,14 @@ import (
 
 	"github.com/alexey-y-a/highload-users-service/internal/audit"
 	"github.com/alexey-y-a/highload-users-service/internal/config"
+	exporthandler "github.com/alexey-y-a/highload-users-service/internal/handler/export"
 	userhandler "github.com/alexey-y-a/highload-users-service/internal/handler/user"
 	"github.com/alexey-y-a/highload-users-service/internal/logger"
 	"github.com/alexey-y-a/highload-users-service/internal/middleware"
 	"github.com/alexey-y-a/highload-users-service/internal/repository/memory"
+	exportservice "github.com/alexey-y-a/highload-users-service/internal/service/export"
 	userservice "github.com/alexey-y-a/highload-users-service/internal/service/user"
+	s3storage "github.com/alexey-y-a/highload-users-service/internal/storage/s3"
 	"github.com/gorilla/mux"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"golang.org/x/time/rate"
@@ -39,6 +42,39 @@ func Run(ctx context.Context) error {
 	userService := userservice.NewService(userRepo, auditRecorder)
 	userHandler := userhandler.NewHandler(userService, log)
 	userHandler.RegisterRoutes(router)
+
+	s3Client, err := s3storage.NewClient(s3storage.Config{
+		Endpoint:  cfg.GetS3Config().Endpoint,
+		AccessKey: cfg.GetS3Config().AccessKey,
+		SecretKey: cfg.GetS3Config().SecretKey,
+		Bucket:    cfg.GetS3Config().Bucket,
+		Region:    cfg.GetS3Config().Region,
+		UseSSL:    cfg.GetS3Config().UseSSL,
+	})
+	if err != nil {
+		log.WithError(err).Warn("s3 client is disabled")
+	}
+
+	var storage exportservice.Storage
+
+	if s3Client != nil {
+		ensureCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		ensureErr := s3Client.EnsureBucket(ensureCtx)
+		cancel()
+
+		if ensureErr != nil {
+			log.WithError(ensureErr).Warn("s3 bucket is not ready, export disabled")
+			s3Client = nil
+		}
+	}
+
+	if s3Client != nil {
+		storage = s3Client
+	}
+
+	exportService := exportservice.NewService(userService, storage)
+	exportHandler := exporthandler.NewHandler(exportService, log)
+	exportHandler.RegisterRoutes(router)
 
 	router.Handle("/metrics", promhttp.Handler()).Methods(http.MethodGet)
 
