@@ -40,7 +40,7 @@ func Metrics() func(http.Handler) http.Handler {
 
 func pathLabel(path string) string {
 	switch path {
-	case "/api/users", "/healthz", "/metrics":
+	case "/api/users", "/api/users/export", "/healthz", "/metrics":
 		return path
 	}
 

@@ -31,6 +31,11 @@ func TestPathLabel(t *testing.T) {
 			want: "/metrics",
 		},
 		{
+			name: "export",
+			path: "/api/users/export",
+			want: "/api/users/export",
+		},
+		{
 			name: "invalid_id",
 			path: "/api/users/abc",
 			want: "unknown",
