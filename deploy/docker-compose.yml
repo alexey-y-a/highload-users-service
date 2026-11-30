@@ -1,0 +1,49 @@
+name: highload-users-service
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: highload-users-service
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "8080"
+      LOG_LEVEL: "info"
+      LOG_FORMAT: "json"
+
+      RATE_LIMIT_RPS: "${RATE_LIMIT_RPS:-1000000}"
+      RATE_LIMIT_BURST: "${RATE_LIMIT_BURST:-1000000}"
+
+      S3_ENDPOINT: "seaweedfs:8333"
+      S3_ACCESS_KEY: "any"
+      S3_SECRET_KEY: "any"
+      S3_BUCKET: "users-export"
+      S3_REGION: "us-east-1"
+      S3_USE_SSL: "false"
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: highload-users-service-seaweedfs
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "8333:8333"
+    volumes:
+      - seaweed_data:/data
+      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z 127.0.0.1 8333 || exit 1" ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  seaweed_data:

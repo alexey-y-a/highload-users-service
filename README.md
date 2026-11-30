@@ -19,6 +19,7 @@
 - Шаг 13: добавлен rate limiter с настройками RATE_LIMIT_RPS и RATE_LIMIT_BURST.
 - Шаг 14: добавлен асинхронный аудит операций через goroutine и канал.
 - Шаг 15: добавлен S3-клиент и экспорт пользователей в SeaweedFS.
+- Шаг 16: добавлены Dockerfile и docker-compose с SeaweedFS.
 
 ## Что будет реализовано
 
@@ -75,3 +76,11 @@ curl http://localhost:8080/healthz
 ## API
 
 Будет описано после реализации обработчиков.
+
+## Запуск в Docker
+
+docker compose -f deploy/docker-compose.yml up -d --build
+curl http://localhost:8080/healthz
+
+Проверка экспорта:
+curl -X POST http://localhost:8080/api/users/export
