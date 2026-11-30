@@ -184,11 +184,13 @@ wrk -t12 -c500 -d60s --timeout 30s http://app:8080/api/users
 
 | Показатель | Значение |
 |---|---|
-| Requests/sec | 284160.97 |
-| Latency avg | 3.99 ms |
-| Latency max | 73.40 ms |
-| Всего запросов | 17066513 |
+| Requests/sec | 299053.11 |
+| Latency avg | 3.81 ms |
+| Latency max | 67.24 ms |
+| Всего запросов | 17960415 |
 | Ошибки сокетов | 0 |
+| Прочитано данных | 11.66 GB |
+| Transfer/sec | 198.78 MB/s |
 | Ответы не 2xx | 0 |
 
 Значения зависят от железа и настроек Docker Desktop. Требования задания: RPS > 1000, latency < 10 мс, 0 ошибок.
