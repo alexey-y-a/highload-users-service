@@ -1,5 +1,5 @@
 # Цели, которые не являются файлами: Make выполняет их всегда.
-.PHONY: help build run serve test fmt vet lint tidy docker-up docker-down
+.PHONY: help build run serve test fmt vet lint tidy docker-up docker-down loadtest
 
 APP_NAME := highload-users-service
 CMD_PATH := ./cmd/api
@@ -21,6 +21,7 @@ help:
 	@echo "  make tidy        - обновить go.mod и go.sum"
 	@echo "  make docker-up   - поднять стек в Docker"
 	@echo "  make docker-down - остановить стек"
+	@echo "  make loadtest    - прогнать нагрузочный тест wrk"
 
 # Собирает статический бинарник в bin/. Каталог создаётся, если его нет.
 build:
@@ -56,10 +57,14 @@ lint: tidy fmt
 tidy:
 	go mod tidy
 
-# Поднимает сервис и MinIO; файл compose появится на шаге контейнеризации.
+# Поднимает сервис и SeaweedFS в Docker.
 docker-up:
 	docker compose -f $(COMPOSE_FILE) up -d --build
 
 # Останавливает контейнеры и сеть проекта.
 docker-down:
 	docker compose -f $(COMPOSE_FILE) down
+
+# Прогоняет wrk в контейнере против сервиса из compose. Длительность задаётся WRK_DURATION.
+loadtest:
+	docker compose -f $(COMPOSE_FILE) --profile loadtest run --rm loadtest
